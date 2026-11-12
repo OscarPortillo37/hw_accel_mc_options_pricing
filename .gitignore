@@ -1,0 +1,73 @@
+
+# ==========================================
+# C / C++ Compilation
+# ==========================================
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.d
+*.exe
+*.out
+
+# Build directories
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+
+# ==========================================
+# Verilog / SystemVerilog Simulation
+# ==========================================
+
+# Synopsys VCS
+simv
+simv.daidir/
+csrc/
+vc_hdrs.h
+ucli.key
+*.daidir/
+*.vdb/
+
+# Synopsys DVE
+DVEfiles/
+*.vpd
+
+# Waveform dumps
+*.vcd
+*.fsdb
+*.fst
+*.wlf
+
+# Coverage reports
+urgReport/
+coverage/
+*.cm/
+
+# ==========================================
+# Logs / Temporary Files
+# ==========================================
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# ==========================================
+# Editor / OS Files
+# ==========================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# Python (if used for testing/scripts)
+# ==========================================
+__pycache__/
+*.pyc
+.venv/
+
