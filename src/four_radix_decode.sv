@@ -66,7 +66,7 @@ module partial_product_gen (
 
 endmodule
 
-// 
+// instantiation of sixteen partial product decodes, each of which represents one of the 3 bit windows across the multiplicand 
 module four_radix_decode (
 
     input logic [31:0] multiplier, multiplicand,
@@ -80,7 +80,7 @@ module four_radix_decode (
     genvar i;
     generate
         for (i = 0; i < 16; i++) begin
-            assign partial_product_recode[i] = {multiplicand[i + 2], multiplicand[i + 1], multiplicand[i]};
+            assign partial_product_recode[i] = {multiplicand[(2 * i) + 2], multiplicand[(2 * i) + 1], multiplicand[2 * i]};
             
             partial_product_gen u_ppg (
                 .multiplier (multiplier),
