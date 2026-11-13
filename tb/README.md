@@ -1,5 +1,23 @@
 # RTL unit testbenches
 
+From the repository root, with VCS on your PATH, run all five testbenches:
+
+```sh
+make test
+```
+
+To compile and run one testbench:
+
+```sh
+make compile TB=wallace_tb
+make run
+```
+
+`make compile` defaults to `lsfr_galois_tb`. The file list in `src/cmd_fl`
+includes both RTL and testbenches; `-top` selects which testbench runs.
+Run each separately because each calls `$finish` when complete.
+Each successful test prints `PASS`; failures call `$fatal`.
+
 ## Coverage
 
 ### `lsfr_galois_tb.sv`
