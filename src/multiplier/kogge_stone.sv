@@ -38,9 +38,10 @@ endmodule
 
 
 module kogge_stone (
-    input   logic [63:0]    a,
-    input   logic [63:0]    b,
-    output  logic [63:0]    c
+    input   logic i_clk,
+    input   logic [63:0]    i_a,
+    input   logic [63:0]    i_b,
+    output  logic [63:0]    o_c
 );
     genvar i, j;
 
@@ -49,10 +50,10 @@ module kogge_stone (
     generate
         for (i = 0; i < 64; i++) begin 
             pg pg(
-                .i_a(a[0]),
-                .i_b(b[0]),
-                .o_p(p[0]),
-                .o_g(g[0])
+                .i_a(i_a[0]),
+                .i_b(i_b[0]),
+                .o_p(p[0][i]),
+                .o_g(g[0][i])
             );
         end
     endgenerate
@@ -88,15 +89,20 @@ module kogge_stone (
     endgenerate
 
     // XOR'ing
+    logic [63:0] sum;
     generate
         for (i = 0; i < 64; i++) begin
             if (i == 0) begin
-                assign c[i] = p[0][i];
+                assign sum[i] = p[0][i];
             end
             else begin
-                assign c[i] = p[0][i] ^ g[6][i-1];
+                assign sum[i] = p[0][i] ^ g[6][i-1];
             end
             
         end
     endgenerate
+
+    always_ff @(posedge i_clk) begin
+        o_c <= sum;
+    end
 endmodule

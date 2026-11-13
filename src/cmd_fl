@@ -14,7 +14,7 @@
 // SystemVerilog flag, if you are using Systemverilog
 // Note that SystemVerilog is back compatable with Verilog
 // -sverilog
-
+-sverilog
 
 // -y with folder, which contains source files
 // -y models2
@@ -23,3 +23,7 @@
 -v
 // List your files here -------------
 lsfr.v
+multiplier/kogge_stone.sv
+multiplier/four_radix_decode.sv
+multiplier/ppg.sv
+multiplier/wallace.sv

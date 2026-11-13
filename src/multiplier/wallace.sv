@@ -16,8 +16,8 @@ module CSA_64 (
     genvar i;
     generate
         for (i = 0; i < 64; i++) begin
-            o_carry[i]  = (i_a[i] & i_b[i]) | (i_a[i] & i_c[i]) | (i_b[i] & i_c[i]);
-            o_sum[i]    = i_a[i] ^ i_b[i] ^ i_c[i];
+            assign o_carry[i]  = (i_a[i] & i_b[i]) | (i_a[i] & i_c[i]) | (i_b[i] & i_c[i]);
+            assign o_sum[i]    = i_a[i] ^ i_b[i] ^ i_c[i];
         end
     endgenerate   
 
@@ -26,6 +26,7 @@ endmodule
 
 
 module wallace (
+    input i_clk,
     input   logic   [15:0][63:0]    i_pp,
     output  logic   [63:0]          o_carry,
     output  logic   [63:0]          o_sum
@@ -142,6 +143,8 @@ module wallace (
 
     // Layer 6
     logic [2:0][63:0] l6_inputs;
+    logic [63:0] l6_carry;
+    logic [63:0] l6_sum;
     assign l6_inputs[2] = l4_carry[1];
     assign l6_inputs[1] = l5_carry;
     assign l6_inputs[0] = l5_sum;
@@ -150,8 +153,12 @@ module wallace (
         .i_a (l6_inputs[2]),
         .i_b (l6_inputs[1]),
         .i_c (l6_inputs[0]),
-        .o_carry (o_carry),
-        .o_sum (o_sum),
+        .o_carry (l6_carry),
+        .o_sum (l6_sum)
     );
 
+    always_ff @(posedge i_clk) begin
+        o_carry <= l6_carry;
+        o_sum <= l6_sum;
+    end
 endmodule
