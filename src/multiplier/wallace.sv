@@ -20,7 +20,7 @@ module CSA_64 (
             assign o_sum[i]    = i_a[i] ^ i_b[i] ^ i_c[i];
         end
     endgenerate   
-
+    
 endmodule
 
 
@@ -48,19 +48,18 @@ module wallace (
         end
     endgenerate
 
-
     // Layer 2
     logic [8:0][63:0] l2_inputs;
     logic [2:0][63:0] l2_carry;
     logic [2:0][63:0] l2_sum;
     assign l2_inputs[8] = l1_sum[4]; 
-    assign l2_inputs[7] = l1_carry[3];
+    assign l2_inputs[7] = l1_carry[3] << 1;
     assign l2_inputs[6] = l1_sum[3]; 
-    assign l2_inputs[5] = l1_carry[2];
+    assign l2_inputs[5] = l1_carry[2] << 1;
     assign l2_inputs[4] = l1_sum[2]; 
-    assign l2_inputs[3] = l1_carry[1];
+    assign l2_inputs[3] = l1_carry[1] << 1;
     assign l2_inputs[2] = l1_sum[1]; 
-    assign l2_inputs[1] = l1_carry[0];
+    assign l2_inputs[1] = l1_carry[0] << 1;
     assign l2_inputs[0] = l1_sum[0];
 
     generate
@@ -75,16 +74,15 @@ module wallace (
         end
     endgenerate
 
-
     // Layer 3
     logic [5:0][63:0] l3_inputs;
     logic [1:0][63:0] l3_carry;
     logic [1:0][63:0] l3_sum;
-    assign l3_inputs[5] = l2_carry[2];
+    assign l3_inputs[5] = l2_carry[2] << 1;
     assign l3_inputs[4] = l2_sum[2]; 
-    assign l3_inputs[3] = l2_carry[1];
+    assign l3_inputs[3] = l2_carry[1] << 1;
     assign l3_inputs[2] = l2_sum[1]; 
-    assign l3_inputs[1] = l2_carry[0];
+    assign l3_inputs[1] = l2_carry[0] << 1;
     assign l3_inputs[0] = l2_sum[0];
 
     generate
@@ -99,16 +97,15 @@ module wallace (
         end
     endgenerate
 
-
     // Layer 4
     logic [5:0][63:0] l4_inputs;
     logic [1:0][63:0] l4_carry;
     logic [1:0][63:0] l4_sum;
     assign l4_inputs[5] = i_pp[15];
-    assign l4_inputs[4] = l1_carry[4];
-    assign l4_inputs[3] = l3_carry[1];
+    assign l4_inputs[4] = l1_carry[4] << 1;
+    assign l4_inputs[3] = l3_carry[1] << 1;
     assign l4_inputs[2] = l3_sum[1];
-    assign l4_inputs[1] = l3_carry[0];
+    assign l4_inputs[1] = l3_carry[0] << 1;
     assign l4_inputs[0] = l3_sum[0];
 
     generate
@@ -123,13 +120,12 @@ module wallace (
         end
     endgenerate
 
-
     // Layer 5
     logic [2:0][63:0] l5_inputs;
     logic [63:0] l5_carry;
     logic [63:0] l5_sum;
     assign l5_inputs[2] = l4_sum[1];
-    assign l5_inputs[1] = l4_carry[0];
+    assign l5_inputs[1] = l4_carry[0] << 1;
     assign l5_inputs[0] = l4_sum[0];
 
     CSA_64 csa_l5 (
@@ -145,8 +141,8 @@ module wallace (
     logic [2:0][63:0] l6_inputs;
     logic [63:0] l6_carry;
     logic [63:0] l6_sum;
-    assign l6_inputs[2] = l4_carry[1];
-    assign l6_inputs[1] = l5_carry;
+    assign l6_inputs[2] = l4_carry[1] << 1;
+    assign l6_inputs[1] = l5_carry << 1;
     assign l6_inputs[0] = l5_sum;
 
     CSA_64 csa_l6 (

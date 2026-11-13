@@ -50,8 +50,8 @@ module kogge_stone (
     generate
         for (i = 0; i < 64; i++) begin 
             pg pg(
-                .i_a(i_a[0]),
-                .i_b(i_b[0]),
+                .i_a(i_a[i]),
+                .i_b(i_b[i]),
                 .o_p(p[0][i]),
                 .o_g(g[0][i])
             );

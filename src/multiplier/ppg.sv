@@ -15,7 +15,7 @@ module ppg (
     generate
         for (i = 0; i < 16; i++) begin
             always_ff @(posedge i_clk) begin
-                o_pp[i] <= {{30{i_pp[i][31]}}, i_pp[i]} << (2*i);
+                o_pp[i] <= {{30{i_pp[i][33]}}, i_pp[i]} << (2*i);
             end
         end
     endgenerate
