@@ -1,11 +1,12 @@
 `timescale 1ns/1ps
 module mc_pricing_tb;
     logic clk = 0, reset = 1, start = 0;
+    logic [31:0] spot_q20 = 100 << 20, strike_q20 = 100 << 20;
     wire busy, price_valid;
     wire [31:0] price;
     mc_pricing_top dut (.*);
     always #1 clk = ~clk;
-    logic [31:0] payoffs[0:29999], steps[0:99], final_words[0:1];
+    logic [31:0] payoffs[0:29999], steps[0:499], final_words[0:1];
     int paths, updates, cycles;
     always @(posedge clk) begin
         if (reset) begin
@@ -14,9 +15,9 @@ module mc_pricing_tb;
             cycles = 0;
         end else begin
             if (busy) cycles++;
-            if (cycles > 16000000) $fatal(1,"timeout");
-            if (dut.mul_valid && !dut.path_issue && updates < 3000000) begin
-                if (updates < 100 && dut.scaled_product !== steps[updates])
+            if (cycles > 3100000) $fatal(1,"timeout");
+            if (dut.mul_valid && updates < 3000000) begin
+                if (updates < 500 && dut.scaled_product !== steps[updates])
                     $fatal(1,"stock mismatch at step %0d",updates);
                 updates++;
             end
@@ -24,8 +25,8 @@ module mc_pricing_tb;
                 if (paths >= 30000 || dut.payoff !== payoffs[paths])
                     $fatal(1,"payoff mismatch at path %0d",paths);
                 paths++;
-                if (paths == 1 && $test$plusargs("smoke")) begin
-                    $display("PASS first 100 stock updates and first payoff");
+                if (paths == 5 && $test$plusargs("smoke")) begin
+                    $display("PASS first 500 updates and five payoffs");
                     $finish;
                 end
             end
@@ -44,9 +45,17 @@ module mc_pricing_tb;
         @(negedge clk);
         if (busy || price_valid) $fatal(1,"failed to abort");
         reset = 0;
-        repeat (2) begin
+        for (int job=0; job<2; job++) begin
+            if (job == 1) begin
+                spot_q20 = 120 << 20;
+                strike_q20 = 110 << 20;
+                $readmemh("results/payoffs2.hex",payoffs);
+                $readmemh("results/steps2.hex",steps);
+                $readmemh("results/final2.hex",final_words);
+            end
             start = 1;
             @(negedge clk); start = 0;
+            spot_q20 = 0; strike_q20 = 0; // must use latched contract
             if (!busy) $fatal(1,"start ignored");
             repeat (20) @(negedge clk);
             start = 1; @(negedge clk); start = 0; // ignored while busy
