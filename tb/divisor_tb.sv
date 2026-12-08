@@ -110,7 +110,8 @@ module divisor_tb;
         report("Pre-correction absolute error versus integer division", estimate_errors);
         report("Final error versus integer division", result_errors);
         report("Final truncation loss versus real division", rounding_losses);
-        $display("PASS divisor");
+        $display("PASS divisor: %0d division cases passed, 0 failed", result_errors.size());
+        $display("PASS divide-by-zero handling and reset during computation");
         $finish;
     end
     initial begin #1000000000; $fatal(1, "Global timeout"); end

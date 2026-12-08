@@ -55,8 +55,10 @@ module wallace #(parameter int WIDTH = 32) (
         o_sum <= sum;
         o_carry <= carry;
     end
+    // synopsys translate_off
     initial assert (WIDTH == 32 || WIDTH == 64)
         else $fatal(1, "Supported multiplier widths are 32 and 64");
+    // synopsys translate_on
 endmodule
 
 
