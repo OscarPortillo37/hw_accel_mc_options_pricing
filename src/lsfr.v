@@ -7,6 +7,7 @@
 module lsfr_galois (
 	input wire i_clk,
 	input wire i_reset,
+	input wire i_enable,
 	output reg [31:0] o_rand
 );
 
@@ -14,7 +15,7 @@ module lsfr_galois (
 		if (i_reset == 1'b1) begin
 		    o_rand <= 32'hACE1248B;
         end
-        else begin
+        else if (i_enable) begin
             // Taps: 32, 30, 26, 25
             o_rand <= {
                 o_rand[30],

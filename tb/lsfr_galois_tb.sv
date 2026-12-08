@@ -9,7 +9,7 @@ logic reset;
     wire [31:0] value;
     logic [31:0] expected, held;
     integer i;
-    lsfr_galois dut(clk,reset,value);
+    lsfr_galois dut (.i_clk(clk), .i_reset(reset), .i_enable(1'b1), .o_rand(value));
     // Polynomial mask is independent of the RTL concatenation.
     function automatic [31:0] step(input [31:0] x);
         step=(x << 1) ^ (x[31] ? 32'h46000001 : 32'b0);

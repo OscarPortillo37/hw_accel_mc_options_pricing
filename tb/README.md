@@ -1,6 +1,6 @@
 # RTL unit testbenches
 
-From the repository root, with VCS on your PATH, run all five testbenches:
+From the repository root, with VCS on your PATH, run all testbenches:
 
 ```sh
 make test
@@ -44,5 +44,34 @@ Each successful test prints `PASS`; failures call `$fatal`.
 
 - Walking bits, carry chains, overflow, patterns, and random additions.
 - Clocked output updates.
+
+### `divisor_tb.sv`
+
+- Directed boundaries and 2,000 seeded random divisions, including 1,000 with 10,000 paths.
+- Zero divisor, changing input buses after acceptance, reset during computation, and completion pulses.
+- Every final quotient must equal unsigned integer division.
+- Reports median, average, and maximum absolute error before correction and after correction.
+- Separately reports final truncation loss against real-valued division.
+
+### `mc_options_accel_tb.sv`
+
+- Thirty batches covering partially occupied lanes, lane reuse, request bubbles, zero payoff, and discounting.
+- Independent cycle model checks every product, RNG advancement, 100 updates per path, acceptance limits, and completion pulses.
+- Exact integer reference checks the final discounted price.
+- Real-valued reference follows the same quantized inputs and RNG sequence without intermediate truncation.
+- Reports median, average, and maximum terminal-stock and price errors in raw units and price units.
+- These precision reports exclude input quantization and Monte Carlo sampling error.
+
+Run the new tests separately with VCS.
+
+```sh
+make compile TB=divisor_tb
+make run
+make compile TB=mc_options_accel_tb
+make run
+```
+
+For an additional 10,000-path integration batch, run `./build/simv +LONG_RUN`
+after compiling `mc_options_accel_tb`.
 
 AI assistance: OpenAI Codex helped write the testbenches and documentation.

@@ -5,17 +5,17 @@
 //               
 // =============================================================================
 
-module ppg (
+module ppg #(parameter int WIDTH = 32) (
     input  logic i_clk,
-    input  logic signed     [15:0][33:0] i_pp,
-    output logic signed     [15:0][63:0] o_pp
+    input  logic signed     [WIDTH/2-1:0][WIDTH+1:0] i_pp,
+    output logic signed     [WIDTH/2-1:0][2*WIDTH-1:0] o_pp
 );
 
     genvar i;
     generate
-        for (i = 0; i < 16; i++) begin
+        for (i = 0; i < WIDTH/2; i++) begin
             always_ff @(posedge i_clk) begin
-                o_pp[i] <= {{30{i_pp[i][33]}}, i_pp[i]} << (2*i);
+                o_pp[i] <= {{(WIDTH-2){i_pp[i][WIDTH+1]}}, i_pp[i]} << (2*i);
             end
         end
     endgenerate

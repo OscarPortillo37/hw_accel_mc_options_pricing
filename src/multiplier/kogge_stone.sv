@@ -37,18 +37,21 @@ module black (
 endmodule
 
 
-module kogge_stone (
+module kogge_stone #(
+    parameter int WIDTH = 64
+) (
     input   logic i_clk,
-    input   logic [63:0]    i_a,
-    input   logic [63:0]    i_b,
-    output  logic [63:0]    o_c
+    input   logic [WIDTH-1:0] i_a,
+    input   logic [WIDTH-1:0] i_b,
+    output  logic [WIDTH-1:0] o_c
 );
+    localparam int LEVELS = $clog2(WIDTH);
     genvar i, j;
 
     // Propagates + Generates
-    logic [6:0][63:0] p,g;
+    logic [LEVELS:0][WIDTH-1:0] p,g;
     generate
-        for (i = 0; i < 64; i++) begin 
+        for (i = 0; i < WIDTH; i++) begin
             pg pg(
                 .i_a(i_a[i]),
                 .i_b(i_b[i]),
@@ -60,8 +63,8 @@ module kogge_stone (
 
     // Parallel Prefix Layers
     generate
-        for (i = 1; i < 7; i++) begin : layers
-            for (j = 0; j < 64; j++) begin : cells
+        for (i = 1; i <= LEVELS; i++) begin : layers
+            for (j = 0; j < WIDTH; j++) begin : cells
                 if (j < 2**(i-1)) begin     // pass-thru (<2^n)
                     assign p[i][j] = p[i-1][j];
                     assign g[i][j] = g[i-1][j];
@@ -89,14 +92,14 @@ module kogge_stone (
     endgenerate
 
     // XOR'ing
-    logic [63:0] sum;
+    logic [WIDTH-1:0] sum;
     generate
-        for (i = 0; i < 64; i++) begin
+        for (i = 0; i < WIDTH; i++) begin
             if (i == 0) begin
                 assign sum[i] = p[0][i];
             end
             else begin
-                assign sum[i] = p[0][i] ^ g[6][i-1];
+                assign sum[i] = p[0][i] ^ g[LEVELS][i-1];
             end
             
         end

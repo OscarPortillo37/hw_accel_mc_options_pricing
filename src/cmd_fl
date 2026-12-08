@@ -28,6 +28,13 @@ multiplier/four_radix_decode.sv
 multiplier/ppg.sv
 multiplier/wallace.sv
 multiplier/multiplier.sv
+multiplier/multiplier_32.sv
+multiplier/multiplier_64.sv
+scoreboard.sv
+payoff_accumulator.sv
+divisor/normalize.sv
+divisor/divisor.sv
+mc_options_accel.sv
 
 // Unit testbenches (select one with -top <module>)
 ../tb/lsfr_galois_tb.sv
@@ -36,3 +43,5 @@ multiplier/multiplier.sv
 ../tb/ppg_tb.sv
 ../tb/wallace_tb.sv
 ../tb/multiplier_tb.sv
+../tb/divisor_tb.sv
+../tb/mc_options_accel_tb.sv
