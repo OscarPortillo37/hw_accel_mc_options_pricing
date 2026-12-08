@@ -3,10 +3,13 @@
 # STA_PERIOD is in the loaded library's time units (normally ns).
 set root [file normalize [file join [file dirname [info script]] ..]]
 set top multiplier_32
-set period 10.0
+# Target 1 GHz when the library time unit is ns.
+set period 1.0
 if {[info exists env(STA_TOP)]} { set top $env(STA_TOP) }
 if {[info exists env(STA_PERIOD)]} { set period $env(STA_PERIOD) }
-if {$top ni {multiplier_32 multiplier_64}} { error "STA_TOP must be multiplier_32 or multiplier_64" }
+if {$top ni {multiplier_32 multiplier_64 logic_timing_demo}} {
+    error "STA_TOP must be multiplier_32, multiplier_64, or logic_timing_demo"
+}
 if {$period <= 0} { error "STA_PERIOD must be positive" }
 
 # Use the course library configuration, including its search paths and corner.
@@ -23,11 +26,15 @@ file mkdir $out
 define_design_lib WORK -path [file join $out work]
 
 # Read synthesizable RTL only; src/cmd_fl also contains simulation testbenches.
-set sources {}
-foreach name {kogge_stone four_radix_decode ppg wallace multiplier} {
-    lappend sources [file join $root src multiplier ${name}.sv]
+if {$top eq "logic_timing_demo"} {
+    set sources [list [file join $root src logic_timing_demo.sv]]
+} else {
+    set sources {}
+    foreach name {kogge_stone four_radix_decode ppg wallace multiplier} {
+        lappend sources [file join $root src multiplier ${name}.sv]
+    }
+    lappend sources [file join $root src multiplier ${top}.sv]
 }
-lappend sources [file join $root src multiplier ${top}.sv]
 analyze -format sverilog $sources
 elaborate $top
 current_design $top
@@ -54,14 +61,14 @@ redirect [file join $out area.rpt] { report_area -hierarchy }
 redirect [file join $out clocks.rpt] { report_clock }
 redirect [file join $out libraries.rpt] { list_libs }
 redirect [file join $out setup.rpt] {
-    report_timing -delay_type max -max_paths 20 -nworst 1 -path_type full -nets -transition_time -capacitance
+    report_timing -delay_type max -slack_lesser_than 1.0e9 -max_paths 20 -nworst 1 -path_type full -nets -transition_time -capacitance
 }
 redirect [file join $out register_setup.rpt] {
-    report_timing -from [all_registers -output_pins] -to [all_registers -data_pins] \
-        -delay_type max -max_paths 20 -nworst 1 -path_type full -nets -transition_time -capacitance
+    report_timing -from [all_registers -clock_pins] -to [all_registers -data_pins] \
+        -delay_type max -slack_lesser_than 1.0e9 -max_paths 20 -nworst 1 -path_type full -nets -transition_time -capacitance
 }
 redirect [file join $out hold.rpt] {
-    report_timing -delay_type min -max_paths 10 -path_type full
+    report_timing -delay_type min -slack_lesser_than 1.0e9 -max_paths 10 -path_type full
 }
 write -format verilog -hierarchy -output [file join $out mapped.v]
 write -format ddc -hierarchy -output [file join $out mapped.ddc]

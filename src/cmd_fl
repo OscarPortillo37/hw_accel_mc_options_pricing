@@ -35,6 +35,7 @@ payoff_accumulator.sv
 divisor/normalize.sv
 divisor/divisor.sv
 mc_options_accel.sv
+logic_timing_demo.sv
 
 // Unit testbenches (select one with -top <module>)
 ../tb/lsfr_galois_tb.sv
@@ -45,3 +46,4 @@ mc_options_accel.sv
 ../tb/multiplier_tb.sv
 ../tb/divisor_tb.sv
 ../tb/mc_options_accel_tb.sv
+../tb/logic_timing_demo_tb.sv
