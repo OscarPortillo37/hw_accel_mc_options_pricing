@@ -1,5 +1,5 @@
 TB ?= lsfr_galois_tb
-TESTBENCHES := lsfr_galois_tb kogge_stone_tb four_radix_decode_tb ppg_tb wallace_tb
+TESTBENCHES := lsfr_galois_tb kogge_stone_tb four_radix_decode_tb ppg_tb wallace_tb multiplier_tb
 
 .PHONY: compile run test clean
 

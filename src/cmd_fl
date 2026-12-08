@@ -27,6 +27,7 @@ multiplier/kogge_stone.sv
 multiplier/four_radix_decode.sv
 multiplier/ppg.sv
 multiplier/wallace.sv
+multiplier/multiplier.sv
 
 // Unit testbenches (select one with -top <module>)
 ../tb/lsfr_galois_tb.sv
@@ -34,3 +35,4 @@ multiplier/wallace.sv
 ../tb/four_radix_decode_tb.sv
 ../tb/ppg_tb.sv
 ../tb/wallace_tb.sv
+../tb/multiplier_tb.sv
