@@ -3,8 +3,8 @@
 # STA_PERIOD is in the loaded library's time units (normally ns).
 set root [file normalize [file join [file dirname [info script]] ..]]
 set top multiplier_32
-# Target 1 GHz when the library time unit is ns.
-set period 1.0
+# Target approximately 1.43 GHz; post-layout timing must still be verified.
+set period 0.7
 if {[info exists env(STA_TOP)]} { set top $env(STA_TOP) }
 if {[info exists env(STA_PERIOD)]} { set period $env(STA_PERIOD) }
 if {$top ni {multiplier_32 multiplier_64 logic_timing_demo}} {

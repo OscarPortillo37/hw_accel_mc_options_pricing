@@ -18,10 +18,10 @@ includes both RTL and testbenches; `-top` selects which testbench runs.
 Run each separately because each calls `$finish` when complete.
 Each successful test prints `PASS`; failures call `$fatal`.
 
-All testbenches use a `CLOCK_PERIOD` of 1 ns and 1 ps sampling delays.
+All testbenches use a `CLOCK_PERIOD` of 0.7 ns and 1 ps sampling delays.
 Each prints a `TIMING SUMMARY` in cycles and ns, with testbench overhead and
 full simulation elapsed time shown separately. These are RTL simulation timings,
-not proof that every block meets a 1 ns hardware timing constraint.
+not proof that every block meets a 0.7 ns hardware timing constraint.
 
 For the single-stage arithmetic tests, the measured window starts at the
 initialization edge and ends at the last checked vector. The RNG window covers
@@ -85,7 +85,7 @@ are excluded from that sum and included in testbench overhead.
 - Real-valued reference follows the same quantized inputs and RNG sequence without intermediate truncation.
 - Reports median, average, and maximum terminal-stock and price errors in raw units and price units.
 - These precision reports exclude input quantization and Monte Carlo sampling error.
-- Uses a 1 ns clock. Each batch prints `TIMING` with elapsed cycles and ns from
+- Uses a 0.7 ns clock. Each batch prints `TIMING` with elapsed cycles and ns from
   the first path acceptance edge to the last terminal-stock capture edge, from
   that edge to `price_valid`, and for the total. Reset and sampling delays are excluded.
 - The final `TIMING SUMMARY` adds these intervals across all batches and reports

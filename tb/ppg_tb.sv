@@ -3,7 +3,7 @@
 // - Sign extension and shifting across all 16 lanes.
 // - Zero, negative values, +/-2^32, random inputs, and clocked updates.
 module ppg_tb;
-    localparam realtime CLOCK_PERIOD = 1ns;
+    localparam realtime CLOCK_PERIOD = 0.7ns;
     realtime measured_start, measured_end;
     longint unsigned measured_cycles;
     logic clk = 0;

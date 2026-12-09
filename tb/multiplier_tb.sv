@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module multiplier_tb;
-    localparam realtime CLOCK_PERIOD = 1ns;
+    localparam realtime CLOCK_PERIOD = 0.7ns;
     localparam int LATENCY = 6;
     localparam int CASES = 1006;
     realtime measured_start, measured_end;

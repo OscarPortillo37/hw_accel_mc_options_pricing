@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module divisor_tb;
-    localparam realtime CLOCK_PERIOD = 1ns;
+    localparam realtime CLOCK_PERIOD = 0.7ns;
     localparam int RANDOM_CASES = 2000;
     logic clk = 0, reset = 1, valid = 0;
     logic [46:0] sum, quotient;
