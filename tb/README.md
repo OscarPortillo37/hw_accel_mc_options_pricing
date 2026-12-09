@@ -117,3 +117,23 @@ a comparison setting, not a validated hardware clock for this branch. Rerun DC
 and PrimeTime; inspect `pt_setup.rpt` for input-to-output timing. The register
 setup report intentionally reports no internal registers. Full-system timing
 must also include surrounding logic and register setup/clock-to-Q delays.
+
+### Registered multiplier STA measurement
+
+The default synthesis/PrimeTime top is `multiplier_32_registered`, a measurement
+wrapper with input and output registers around the entire combinational multiplier.
+The accelerator continues to use the original combinational modules.
+Synthesis defaults to 2.0 ns (`STA_PERIOD` override); PrimeTime defaults to 2.55 ns
+(`STA_ANALYSIS_PERIOD` override) on that same mapped netlist. Registers alone do
+not reserve slack: the separate synthesis and analysis targets provide the margin.
+Use `pt_register_setup.rpt` to inspect clock-to-Q, multiplier delay, and setup time.
+Actual slack depends on synthesis results and must be checked again after layout.
+
+```bash
+dc_shell -f synth/multiplier_dc.tcl
+pt_shell -f synth/multiplier_pt.tcl
+```
+
+For 64-bit characterization, set `STA_TOP=multiplier_64_registered` for both runs.
+Existing `multiplier_32` and `multiplier_64` tops remain available for combinational
+input-to-output characterization. Simulation clocks remain 2.55 ns.

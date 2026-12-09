@@ -2,14 +2,14 @@
 # Optional environment variables: STA_TOP, STA_PERIOD, STA_DC_SETUP.
 # STA_PERIOD is in the loaded library's time units (normally ns).
 set root [file normalize [file join [file dirname [info script]] ..]]
-set top multiplier_32
-# Characterize the unpipelined multiplier against a 2.55 ns (approximately 392 MHz) budget.
+set top multiplier_32_registered
+# Synthesize tightly; PrimeTime separately evaluates the 2.55 ns operating budget.
 # This is a trial constraint, not a validated post-layout operating period.
-set period 2.55
+set period 2.0
 if {[info exists env(STA_TOP)]} { set top $env(STA_TOP) }
 if {[info exists env(STA_PERIOD)]} { set period $env(STA_PERIOD) }
-if {$top ni {multiplier_32 multiplier_64 logic_timing_demo}} {
-    error "STA_TOP must be multiplier_32, multiplier_64, or logic_timing_demo"
+if {$top ni {multiplier_32 multiplier_64 multiplier_32_registered multiplier_64_registered logic_timing_demo}} {
+    error "Unsupported STA_TOP: $top"
 }
 if {$period <= 0} { error "STA_PERIOD must be positive" }
 
@@ -44,7 +44,7 @@ check_design
 
 # Baseline block characterization with ideal input timing and unloaded outputs.
 # Replace these boundary assumptions when integrating with the scoreboard.
-if {$top eq "logic_timing_demo"} {
+if {$top eq "logic_timing_demo" || [string match *_registered $top]} {
     create_clock -name clk -period $period [get_ports i_clk]
 } else {
     # Combinational block: virtual clock constrains input-to-output delay.
