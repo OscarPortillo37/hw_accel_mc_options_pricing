@@ -17,9 +17,9 @@ def main():
 
     print("Single-repetition whole-process measurement", flush=True)
     start = datetime.now(timezone.utc).isoformat()
-    begin = time.perf_counter_ns()
+    begin = time.perf_counter()
     result = subprocess.run([args.binary, args.trace, "1"], check=False)
-    elapsed = (time.perf_counter_ns() - begin) / 1e9
+    elapsed = time.perf_counter() - begin
     stop = datetime.now(timezone.utc).isoformat()
     print(f"Process start UTC: {start}")
     print(f"Process stop UTC: {stop}")
