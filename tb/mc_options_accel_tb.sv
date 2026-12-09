@@ -10,6 +10,8 @@ module mc_options_accel_tb;
     logic signed [31:0] final_stock, price;
     real path_losses[$], price_losses[$], integer_errors[$];
     int seed = 73, ignored;
+    integer csim_trace = 0;
+    string csim_trace_path;
     longint unsigned path_cycles = 0, pricing_cycles = 0, total_paths = 0;
     always #(CLOCK_PERIOD/2) clk = ~clk;
 
@@ -46,13 +48,16 @@ module mc_options_accel_tb;
         input bit bubbles
     );
         bit active[LANES], expected_accept, expected_issue, expected_final, expected_return;
-        int steps[LANES], accepted, completed, lane;
+        int steps[LANES], path_ids[LANES], accepted, completed, lane;
         int first_accept_cycle, last_stock_cycle;
         longint unsigned stocks[LANES], total, expected_price, selected_factor, next_stock;
         real ideal_stocks[LANES], ideal_total, ideal_price, loss;
         logic [31:0] random_state;
         return_t pending[$], returning, issued;
         bit saw_price;
+        if (csim_trace != 0)
+            $fdisplay(csim_trace, "B %0d %0d %0d %0d %0d %0d", paths,
+                      start_raw, strike_raw, up_raw, down_raw, discount_raw);
         @(negedge clk);
         reset = 1; path_valid = 0;
         spot = start_raw; strike = strike_raw;
@@ -88,10 +93,13 @@ module mc_options_accel_tb;
                 if (accepted == 0) first_accept_cycle = cycle;
                 active[lane] = 1; steps[lane] = 0; stocks[lane] = 64'(start_raw);
                 ideal_stocks[lane] = real'(start_raw);
+                path_ids[lane] = accepted;
                 accepted++;
             end
             if (expected_issue) begin
                 if (dut.issue_stock !== 32'(stocks[lane])) $fatal(1, "Feedback stock mismatch");
+                if (csim_trace != 0)
+                    $fdisplay(csim_trace, "U %0d %0d", path_ids[lane], random_state[0]);
                 selected_factor = random_state[0] ? 64'(up_raw) : 64'(down_raw);
                 next_stock = (stocks[lane] * selected_factor) >> 20;
                 if (next_stock > 64'h7fffffff) $fatal(1, "Test input overflow");
@@ -123,6 +131,9 @@ module mc_options_accel_tb;
                 expected_price = ((total / paths) * 64'(discount_raw)) >> 20;
                 if (price !== 32'(expected_price))
                     $fatal(1, "Batch %0d: expected price %0d, got %0d", paths, expected_price, price);
+                if (csim_trace != 0)
+                    $fdisplay(csim_trace, "E %0d %0d %0d %0d", total, expected_price,
+                              last_stock_cycle-first_accept_cycle, cycle-last_stock_cycle);
                 integer_errors.push_back(real'(price) - real'(expected_price));
                 ideal_price = (ideal_total / paths) * (real'(discount_raw)/SCALE);
                 loss = ideal_price - real'(price);
@@ -151,6 +162,11 @@ module mc_options_accel_tb;
     endtask
 
     initial begin
+        if ($value$plusargs("CSIM_TRACE=%s", csim_trace_path)) begin
+            csim_trace = $fopen(csim_trace_path, "w");
+            if (csim_trace == 0) $fatal(1, "Cannot open CSIM_TRACE");
+            $fdisplay(csim_trace, "V 1 %0d", LANES);
+        end
         ignored = $urandom(seed);
         run_batch(1, 100*SCALE, 95*SCALE, SCALE, SCALE, SCALE, 0);
         run_batch(3, 100*SCALE, 110*SCALE, SCALE, SCALE, SCALE, 1);
@@ -177,6 +193,7 @@ module mc_options_accel_tb;
         $display("  Testbench overhead (outside measured batches): %0.3f ns",
                  ($realtime-(path_cycles+pricing_cycles)*CLOCK_PERIOD)/1ns);
         $display("  Simulation elapsed including overhead: %0.3f ns", $realtime/1ns);
+        if (csim_trace != 0) $fclose(csim_trace);
         $display("PASS mc_options_accel");
         $finish;
     end
