@@ -1,0 +1,84 @@
+Matched C / RTL timing results
+Recorded from user-provided Mario VCS and C benchmark output, 2026-12-08.
+These measurements were run on Mario, not rerun in the local workspace.
+
+Workload and validation
+  30 batches; 592 paths; 100 updates/path; 59,200 updates.
+  RTL: six-stage multiplier, seven lanes, 0.700 ns clock period.
+  RTL reported PASS mc_options_accel.
+  C reported PASS matched RTL workload for the single run and 100 repetitions.
+  Every batch's integer payoff sum and price matched the exported RTL reference.
+  C compiled with cc -O2 -Wall -Wextra -std=c11.
+
+RTL simulated timing
+  Path generation: 68,862 cycles = 48,203.400 ns.
+  Final pricing:    1,740 cycles =  1,218.000 ns.
+  Measured total:  70,602 cycles = 49,421.400 ns = 49.421400 us.
+  Measured total sums first accepted path -> price_valid across all batches.
+  Testbench overhead: 283.851 ns.
+  Simulation elapsed including overhead: 49,705.251 ns.
+  VCS host CPU time: 6.380 seconds (simulation cost, not hardware latency).
+
+C single-repetition timing
+  Computation: 0.000217631 seconds = 217.631 us.
+  Benchmark loop wall time: 0.000222945 seconds.
+  Computation-loop start UTC: 2026-12-09T03:48:59.796309208Z.
+  Computation-loop stop UTC:  2026-12-09T03:48:59.796603356Z.
+  Whole-process start UTC: 2026-12-09T03:48:59.769692+00:00.
+  Whole-process stop UTC:  2026-12-09T03:48:59.797581+00:00.
+  Whole-process monotonic elapsed: 0.027857709 seconds = 27.857709 ms.
+  Whole-process scope includes launch, parsing, allocation, initialization,
+  computation, validation, output, and cleanup; excludes compilation.
+  UTC timestamp differences and monotonic intervals have distinct boundaries.
+
+C repeated computation timing (separate process, 100 repetitions)
+  Minimum per suite: 0.000138573 seconds = 138.573 us.
+  Median per suite:  0.000145572 seconds = 145.572 us.
+  Mean per suite:    0.000149021 seconds = 149.021 us.
+  Total measured computation across repetitions: 0.014902090 seconds.
+  Benchmark loop wall time: 0.015100949 seconds.
+  Loop start UTC: 2026-12-09T03:48:59.818160456Z.
+  Loop stop UTC:  2026-12-09T03:48:59.833327663Z.
+  Computation includes stock updates, payoffs, native integer division,
+  discounting, replay-loop and timer overhead. It excludes parsing, allocation,
+  initialization, validation, and printing. CPU does not wait for RTL bubbles.
+
+Comparison
+  Median C computation / RTL measured execution = 145.572 / 49.4214
+  = approximately 2.95x computational speedup.
+  This assumes the hardware meets the 0.700 ns clock period. Functional
+  simulation does not establish timing closure. Hardware host/transfer overhead
+  is not measured; do not use C whole-process time to claim system speedup.
+
+Earlier unpipelined timing: available evidence and missing measurements
+  Branch: experiment/unpipelined-multiplier, local tip a7657c6.
+  tb/mc_options_accel_tb.sv sets MULTIPLIER_LATENCY=0, LANES=1,
+  CLOCK_PERIOD=2.55ns. This is a configured period, not a recorded cycle total.
+  synth/multiplier_dc.tcl defaults to a 2.0 timing constraint for synthesis;
+  synth/multiplier_pt.tcl defaults to a 2.55 analysis period.
+
+  Earlier conversation handoff recorded these user-supplied STA results
+  (original reports are not present locally; time units assumed ns):
+    multiplier_32, combinational input-to-output:
+      arrival 2.55, required 2.55, slack 0.00; no internal registers.
+    multiplier_32_registered, boundary-register wrapper:
+      arrival 1.94 including clock-to-Q, setup 0.06;
+      clock period 2.55, required 2.49, setup slack +0.55.
+      Implied minimum period approximately 2.00 under those assumptions.
+  Boundary registers do not split the multiplier's internal combinational path.
+  These are ideal-clock, pre-layout multiplier results, not full-accelerator
+  timing closure or end-to-end latency measurements.
+
+  The scripts write reports on the machine where STA runs to:
+    build/sta/multiplier_32/pt_setup.rpt
+    build/sta/multiplier_32_registered/pt_setup.rpt
+    build/sta/multiplier_32_registered/pt_register_setup.rpt
+  No such reports or unpipelined simulation logs were found locally.
+  Unpipelined measured total cycles and total ns remain unconfirmed.
+  Recover that branch's passing VCS TIMING SUMMARY to establish both.
+  Its randomized workload may differ; compare workload counts and inputs.
+
+  A separate historical FOUR-STAGE pipelined run was recorded in the earlier
+  handoff: 30 batches / 458 paths; 53,099 path cycles + 1,261 pricing cycles
+  = 54,360 cycles. This is NOT the unpipelined result and is NOT the current
+  592-path workload.
