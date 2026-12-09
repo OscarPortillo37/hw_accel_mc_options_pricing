@@ -1,5 +1,6 @@
 `timescale 1ns/1ps
 module divisor_tb;
+    localparam realtime CLOCK_PERIOD = 1ns;
     localparam int RANDOM_CASES = 2000;
     logic clk = 0, reset = 1, valid = 0;
     logic [46:0] sum, quotient;
@@ -8,7 +9,9 @@ module divisor_tb;
     real estimate_errors[$], result_errors[$], rounding_losses[$];
     int seed = 42;
     int ignored;
-    always #5 clk = ~clk;
+    longint unsigned division_cycles = 0;
+    int min_cycles = 20000, max_cycles = 0;
+    always #(CLOCK_PERIOD/2) clk = ~clk;
 
     divisor dut (
         .i_clk(clk), .i_reset(reset), .i_valid(valid),
@@ -38,7 +41,7 @@ module divisor_tb;
         sum = 47'(numerator);
         count = 16'(denominator);
         valid = 1;
-        @(posedge clk); #1;
+        @(posedge clk); #1ps;
         if (denominator == 0) begin
             if (!zero_count || busy || done) $fatal(1, "Zero-count handling failed");
         end else begin
@@ -54,7 +57,7 @@ module divisor_tb;
             sampled = 0;
             cycles = 0;
             while (!done && cycles < 20000) begin
-                @(posedge clk); #1;
+                @(posedge clk); #1ps;
                 cycles++;
                 // The candidate is first populated when the last iteration finishes.
                 if (!sampled && dut.iteration == 6) begin
@@ -69,8 +72,11 @@ module divisor_tb;
                 $fatal(1, "%0d / %0d: expected %0d, got %0d", numerator, denominator, expected, quotient);
             result_errors.push_back(real'(quotient) - real'(expected));
             rounding_losses.push_back(real'(numerator)/denominator - real'(quotient));
+            division_cycles += cycles;
+            if (cycles < min_cycles) min_cycles = cycles;
+            if (cycles > max_cycles) max_cycles = cycles;
         end
-        @(posedge clk); #1;
+        @(posedge clk); #1ps;
         if (done || zero_count) $fatal(1, "Completion/error must be a one-cycle pulse");
     endtask
 
@@ -103,13 +109,24 @@ module divisor_tb;
         @(negedge clk); valid = 1; sum = 100; count = 3;
         repeat (3) @(negedge clk);
         reset = 1; valid = 0;
-        @(posedge clk); #1;
+        @(posedge clk); #1ps;
         if (busy || done || zero_count) $fatal(1, "Reset did not abort division");
         @(negedge clk); reset = 0;
         check_division(123456789, 17);
         report("Pre-correction absolute error versus integer division", estimate_errors);
         report("Final error versus integer division", result_errors);
         report("Final truncation loss versus real division", rounding_losses);
+        $display("TIMING SUMMARY: %0d completed divisions, period=%0.3f ns",
+                 result_errors.size(), CLOCK_PERIOD/1ns);
+        $display("  MEASURED EXECUTION TOTAL: %0d cycles, %0.3f ns",
+                 division_cycles, division_cycles*CLOCK_PERIOD/1ns);
+        $display("  Request -> result latency: min=%0.3f average=%0.3f max=%0.3f ns",
+                 min_cycles*CLOCK_PERIOD/1ns,
+                 real'(division_cycles)/result_errors.size()*CLOCK_PERIOD/1ns,
+                 max_cycles*CLOCK_PERIOD/1ns);
+        $display("  Testbench overhead (reset, request gaps, error/abort tests, pulse checks): %0.3f ns",
+                 ($realtime-division_cycles*CLOCK_PERIOD)/1ns);
+        $display("  Simulation elapsed including overhead: %0.3f ns", $realtime/1ns);
         $display("PASS divisor: %0d division cases passed, 0 failed", result_errors.size());
         $display("PASS divide-by-zero handling and reset during computation");
         $finish;

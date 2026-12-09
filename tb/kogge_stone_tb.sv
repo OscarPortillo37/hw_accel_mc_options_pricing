@@ -3,15 +3,19 @@
 // - Walking bits, carry chains, overflow, patterns, and random additions.
 // - Clocked output updates.
 module kogge_stone_tb;
+    localparam realtime CLOCK_PERIOD = 1ns;
+    realtime measured_start, measured_end;
+    longint unsigned measured_cycles;
     logic clk = 0;
-    always #5 clk = ~clk;
+    always #(CLOCK_PERIOD/2) clk = ~clk;
 logic [63:0] a,b;
     wire [63:0] sum;
     logic [63:0] expected,held;
     integer i;
     kogge_stone dut(clk,a,b,sum);
     initial begin
-        a=0; b=0; @(posedge clk); #1;
+        a=0; b=0; @(posedge clk); #1ps;
+        measured_start = $realtime - 1ps; // Initialization edge, before test vectors.
         for(i=0;i<1092;i=i+1) begin
             @(negedge clk); held=sum;
             if(i<64) begin a=64'b1 << i; b=0; end
@@ -21,10 +25,18 @@ logic [63:0] a,b;
             else if(i==130) begin a=64'haaaaaaaaaaaaaaaa; b=64'h5555555555555555; end
             else begin a={$random,$random}; b={$random,$random}; end
             expected=a+b;
-            #1; if(sum !== held) $fatal(1,"Adder changed before clock");
-            @(posedge clk); #1;
+            #1ps; if(sum !== held) $fatal(1,"Adder changed before clock");
+            @(posedge clk); #1ps;
             if(sum !== expected) $fatal(1,"Adder a=%h b=%h got=%h expected=%h",a,b,sum,expected);
         end
+        measured_end = $realtime - 1ps;
+        measured_cycles = $rtoi((measured_end-measured_start)/CLOCK_PERIOD + 0.5);
+        $display("TIMING SUMMARY: kogge_stone, period=%0.3f ns", CLOCK_PERIOD/1ns);
+        $display("  Measured test window: %0d cycles, %0.3f ns",
+                 measured_cycles, measured_cycles*CLOCK_PERIOD/1ns);
+        $display("  Testbench overhead (outside measured window): %0.3f ns",
+                 ($realtime-measured_cycles*CLOCK_PERIOD)/1ns);
+        $display("  Simulation elapsed including overhead: %0.3f ns", $realtime/1ns);
         $display("PASS kogge_stone");
         $finish;
     end

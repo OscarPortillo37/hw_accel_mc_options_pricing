@@ -18,6 +18,20 @@ includes both RTL and testbenches; `-top` selects which testbench runs.
 Run each separately because each calls `$finish` when complete.
 Each successful test prints `PASS`; failures call `$fatal`.
 
+All testbenches use a `CLOCK_PERIOD` of 1 ns and 1 ps sampling delays.
+Each prints a `TIMING SUMMARY` in cycles and ns, with testbench overhead and
+full simulation elapsed time shown separately. These are RTL simulation timings,
+not proof that every block meets a 1 ns hardware timing constraint.
+
+For the single-stage arithmetic tests, the measured window starts at the
+initialization edge and ends at the last checked vector. The RNG window covers
+its 1,024 updates, excluding later reset checks. The multiplier and logic demo
+measure from the first input capture to the last checked result, including pipeline
+drain. These streaming test windows are not individual-operation latencies.
+The divider sums acceptance-to-result intervals for completed nonzero divisions
+and reports minimum, average, and maximum latency. Zero-count and aborted requests
+are excluded from that sum and included in testbench overhead.
+
 ## Coverage
 
 ### `lsfr_galois_tb.sv`
