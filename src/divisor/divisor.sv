@@ -7,7 +7,7 @@ module divisor #(
     parameter int FRACTION_BITS = 20,
     parameter int INTERNAL_FRACTION_BITS = 30,
     parameter int ITERATIONS = 6,
-    parameter int MULTIPLIER_LATENCY = 5,
+    parameter int MULTIPLIER_LATENCY = 6,
     localparam int WAIT_WIDTH = (MULTIPLIER_LATENCY < 1) ? 1 : $clog2(MULTIPLIER_LATENCY + 1),
     localparam int EXTRA_BITS = INTERNAL_FRACTION_BITS - FRACTION_BITS,
     localparam int N_WIDTH = 64,

@@ -1,4 +1,4 @@
-module scoreboard #(parameter int LANES = 6) (
+module scoreboard #(parameter int LANES = 7) (
     input  logic               i_clk,
     input  logic               i_reset,
     input  logic               i_path_valid,

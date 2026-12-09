@@ -21,7 +21,7 @@ module mc_options_accel #(
     output logic               o_price_valid,
     output logic signed [31:0] o_price
 );
-    localparam int MULTIPLIER_LATENCY = 5;
+    localparam int MULTIPLIER_LATENCY = 6;
     logic issue_valid;
     logic [31:0] random_bits;
     logic signed [31:0] issue_stock, factor, updated_stock;
@@ -36,7 +36,7 @@ module mc_options_accel #(
     // Each rescaled product is assumed to fit in 31 nonnegative bits.
     assign updated_stock = {1'b0, product[50:20]};
 
-    // Issue at n, product and valid available after n+4, writeback at n+5.
+    // Issue at n, product and valid available after n+5, writeback at n+6.
     always_ff @(posedge i_clk) begin
         if (i_reset) begin
             product_valid <= '0;

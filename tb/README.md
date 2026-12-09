@@ -59,7 +59,9 @@ are excluded from that sum and included in testbench overhead.
 ### `multiplier_tb.sv`
 
 - Checks signed 32-bit and 64-bit multiplication with consecutive inputs and pipeline drain.
-- Five registered stages: an input captured at edge n returns after edge n+4.
+- Six registered stages: an input captured at edge n returns after edge n+5.
+- The multiplier enables a midpoint register in the Kogge–Stone prefix tree.
+  The payoff accumulator retains the default one-cycle adder.
 
 ### `kogge_stone_tb.sv`
 
@@ -78,7 +80,7 @@ are excluded from that sum and included in testbench overhead.
 
 - Thirty batches covering partially occupied lanes, lane reuse, request bubbles, zero payoff, and discounting.
 - Independent cycle model checks every product, RNG advancement, 100 updates per path, acceptance limits, and completion pulses.
-- Uses six lanes with writeback at issue edge +5 and reissue at +6.
+- Uses seven lanes with writeback at issue edge +6 and reissue at +7.
 - Exact integer reference checks the final discounted price.
 - Real-valued reference follows the same quantized inputs and RNG sequence without intermediate truncation.
 - Reports median, average, and maximum terminal-stock and price errors in raw units and price units.

@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module mc_options_accel_tb;
-    localparam int MULTIPLIER_LATENCY = 5, LANES = MULTIPLIER_LATENCY + 1;
+    localparam int MULTIPLIER_LATENCY = 6, LANES = MULTIPLIER_LATENCY + 1;
     localparam longint unsigned SCALE = 1048576;
     localparam realtime CLOCK_PERIOD = 1ns;
     logic clk = 0, reset = 1, path_valid = 0;

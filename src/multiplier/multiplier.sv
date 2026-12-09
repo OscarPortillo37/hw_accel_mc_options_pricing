@@ -1,4 +1,4 @@
-// Five-stage signed pipeline. Inputs sampled at edge n produce a result at n+4.
+// Six-stage signed pipeline. Inputs sampled at edge n produce a result at n+5.
 module multiplier #(parameter int WIDTH = 32) (
     input  logic               i_clk,
     input  logic signed [WIDTH-1:0] i_a, i_b,
@@ -15,7 +15,7 @@ module multiplier #(parameter int WIDTH = 32) (
     wallace #(.WIDTH(WIDTH)) reduce_partials (
         .i_clk(i_clk), .i_pp(partials), .o_sum(sum), .o_carry(carry)
     );
-    kogge_stone #(.WIDTH(2*WIDTH)) add (
+    kogge_stone #(.WIDTH(2*WIDTH), .PIPELINE(1)) add (
         .i_clk(i_clk), .i_a(sum), .i_b(carry << 1), .o_c(o_product)
     );
 endmodule
