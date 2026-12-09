@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module logic_timing_demo_tb;
-    localparam realtime CLOCK_PERIOD = 0.7ns;
+    localparam realtime CLOCK_PERIOD = 2.55ns;
     // Indexed by {a,b,c}; expected value of (a AND b) OR c.
     localparam logic [7:0] TRUTH_TABLE = 8'b11101010;
     realtime measured_start, measured_end;

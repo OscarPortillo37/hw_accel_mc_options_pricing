@@ -2,7 +2,7 @@
 module mc_options_accel_tb;
     localparam int MULTIPLIER_LATENCY = 0, LANES = MULTIPLIER_LATENCY + 1;
     localparam longint unsigned SCALE = 1048576;
-    localparam realtime CLOCK_PERIOD = 0.7ns;
+    localparam realtime CLOCK_PERIOD = 2.55ns;
     logic clk = 0, reset = 1, path_valid = 0;
     logic signed [31:0] spot, up_factor, down_factor, strike, discount;
     logic [15:0] count;

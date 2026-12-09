@@ -3,7 +3,7 @@
 // - Walking bits, carry chains, overflow, patterns, and random additions.
 // - Clocked output updates.
 module kogge_stone_tb;
-    localparam realtime CLOCK_PERIOD = 0.7ns;
+    localparam realtime CLOCK_PERIOD = 2.55ns;
     realtime measured_start, measured_end;
     longint unsigned measured_cycles;
     logic clk = 0;

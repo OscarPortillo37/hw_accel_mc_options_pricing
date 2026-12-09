@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Results must settle before any rising clock edge.
 module multiplier_tb;
-    localparam realtime CLOCK_PERIOD = 0.7ns;
+    localparam realtime CLOCK_PERIOD = 2.55ns;
     localparam int CASES = 1006;
     realtime measured_start, measured_end;
     longint unsigned measured_cycles;

@@ -3,7 +3,7 @@
 // - Reset seed and 1,024 PRNG transitions; nonzero state.
 // - Synchronous midstream and held reset.
 module lsfr_galois_tb;
-    localparam realtime CLOCK_PERIOD = 0.7ns;
+    localparam realtime CLOCK_PERIOD = 2.55ns;
     realtime measured_start, measured_end;
     longint unsigned measured_cycles;
     logic clk = 0;

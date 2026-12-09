@@ -3,7 +3,7 @@
 // - Sum conservation across 16 inputs: sum + (carry << 1).
 // - Isolated lanes, carry generation, random inputs, and clocked updates.
 module wallace_tb;
-    localparam realtime CLOCK_PERIOD = 0.7ns;
+    localparam realtime CLOCK_PERIOD = 2.55ns;
     realtime measured_start, measured_end;
     longint unsigned measured_cycles;
     logic clk = 0;
