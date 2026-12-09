@@ -1,4 +1,4 @@
-module scoreboard (
+module scoreboard #(parameter int LANES = 6) (
     input  logic               i_clk,
     input  logic               i_reset,
     input  logic               i_path_valid,
@@ -11,23 +11,24 @@ module scoreboard (
     output logic               o_final_stock_valid,
     output logic signed [31:0] o_final_stock
 );
-    localparam int LANES = 5;
+    localparam int PTR_WIDTH = $clog2(LANES);
     typedef struct packed {
         logic               active;
         logic        [6:0]  step;   // Completed updates
         logic signed [31:0] stock;
     } lane_t;
     lane_t scoreboard [LANES-1:0];
-    logic [2:0] issue_ptr, writeback_ptr;
+    logic [PTR_WIDTH-1:0] issue_ptr, writeback_ptr;
     logic writeback_valid;
 
-    // A product issued at edge n writes back at n+4, one slot before reissue.
-    assign writeback_ptr = issue_ptr == 3'd4 ? 3'd0 : issue_ptr + 3'd1;
+    // LANES must be multiplier stage count + 1 for registered feedback.
+    // Writeback occurs one slot before this lane is reissued.
+    assign writeback_ptr = issue_ptr == PTR_WIDTH'(LANES-1) ? '0 : issue_ptr + 1'b1;
     assign o_accept_path = !i_reset && i_path_valid && !scoreboard[issue_ptr].active;
     assign o_issue_valid = !i_reset && (scoreboard[issue_ptr].active || i_path_valid);
     assign o_issue_stock = scoreboard[issue_ptr].active ? scoreboard[issue_ptr].stock : i_start_stock;
 
-    // Feed back the rescaled product and issue valid sampled four edges earlier.
+    // Feed back the rescaled product with its delayed issue-valid bit.
     assign writeback_valid = !i_reset && i_writeback_valid && scoreboard[writeback_ptr].active;
     assign o_final_stock_valid = writeback_valid && scoreboard[writeback_ptr].step == 7'd99;
     assign o_final_stock = i_writeback_stock;

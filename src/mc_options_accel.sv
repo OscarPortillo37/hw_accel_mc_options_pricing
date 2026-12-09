@@ -21,21 +21,22 @@ module mc_options_accel #(
     output logic               o_price_valid,
     output logic signed [31:0] o_price
 );
+    localparam int MULTIPLIER_LATENCY = 5;
     logic issue_valid;
     logic [31:0] random_bits;
     logic signed [31:0] issue_stock, factor, updated_stock;
     logic signed [63:0] product;
-    logic [3:0] product_valid;
+    logic [MULTIPLIER_LATENCY-1:0] product_valid;
     logic [PATH_COUNT_WIDTH-1:0] accepted_paths;
     logic [SUM_WIDTH-1:0] payoff_sum, average;
     logic payoff_sum_valid, average_valid;
     logic signed [63:0] discounted_product;
-    logic [3:0] discount_valid;
+    logic [MULTIPLIER_LATENCY-1:0] discount_valid;
     assign factor = random_bits[0] ? i_up_factor : i_down_factor;
     // Each rescaled product is assumed to fit in 31 nonnegative bits.
     assign updated_stock = {1'b0, product[50:20]};
 
-    // Issue at n, product and valid available after n+3, writeback at n+4.
+    // Issue at n, product and valid available after n+4, writeback at n+5.
     always_ff @(posedge i_clk) begin
         if (i_reset) begin
             product_valid <= '0;
@@ -44,21 +45,21 @@ module mc_options_accel #(
             o_price_valid <= 1'b0;
             o_price <= '0;
         end else begin
-            product_valid <= {product_valid[2:0], issue_valid};
+            product_valid <= {product_valid[MULTIPLIER_LATENCY-2:0], issue_valid};
             if (o_accept_path)
                 accepted_paths <= accepted_paths + 1'b1;
-            discount_valid <= {discount_valid[2:0], average_valid};
-            o_price_valid <= discount_valid[3];
-            if (discount_valid[3])
+            discount_valid <= {discount_valid[MULTIPLIER_LATENCY-2:0], average_valid};
+            o_price_valid <= discount_valid[MULTIPLIER_LATENCY-1];
+            if (discount_valid[MULTIPLIER_LATENCY-1])
                 o_price <= {1'b0, discounted_product[50:20]};
         end
     end
 
-    scoreboard paths (
+    scoreboard #(.LANES(MULTIPLIER_LATENCY+1)) paths (
         .i_clk(i_clk), .i_reset(i_reset),
         .i_path_valid(i_path_valid && accepted_paths < i_path_count),
         .i_start_stock(i_start_stock),
-        .i_writeback_valid(product_valid[3]),
+        .i_writeback_valid(product_valid[MULTIPLIER_LATENCY-1]),
         .i_writeback_stock(updated_stock),
         .o_accept_path(o_accept_path), .o_issue_valid(issue_valid),
         .o_issue_stock(issue_stock),
@@ -82,7 +83,8 @@ module mc_options_accel #(
 
     divisor #(
         .PATH_COUNT_WIDTH(PATH_COUNT_WIDTH), .ITERATIONS(DIVISOR_ITERATIONS),
-        .INTERNAL_FRACTION_BITS(DIVISOR_FRACTION_BITS)
+        .INTERNAL_FRACTION_BITS(DIVISOR_FRACTION_BITS),
+        .MULTIPLIER_LATENCY(MULTIPLIER_LATENCY)
     ) average_payoff (
         .i_clk(i_clk), .i_reset(i_reset), .i_valid(payoff_sum_valid),
         .i_sum(payoff_sum), .i_path_count(i_path_count),

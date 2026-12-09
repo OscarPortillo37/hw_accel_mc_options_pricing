@@ -10,13 +10,13 @@ module wallace_tb;
     always #(CLOCK_PERIOD/2) clk = ~clk;
 logic [15:0][63:0] pp;
     wire [63:0] carry,sum;
-    logic [63:0] expected,held_carry,held_sum;
+    logic [63:0] expected, previous_expected, held_carry, held_sum;
     integer i,j;
     wallace dut(clk,pp,carry,sum);
     initial begin
-        pp='0; @(posedge clk); #1ps;
+        pp='0; repeat (2) begin @(posedge clk); #1ps; end
         measured_start = $realtime - 1ps; // Initialization edge, before test vectors.
-        for(i=0;i<300;i=i+1) begin
+        for(i=0;i<301;i=i+1) begin
             @(negedge clk); held_carry=carry; held_sum=sum;
             pp='0;
             if(i<16) pp[i]=64'h123456789abcdef0;
@@ -26,7 +26,8 @@ logic [15:0][63:0] pp;
             for(j=0;j<16;j=j+1) expected=expected+pp[j];
             #1ps; if({carry,sum} !== {held_carry,held_sum}) $fatal(1,"Wallace changed before clock");
             @(posedge clk); #1ps;
-            if((sum+(carry << 1)) !== expected) $fatal(1,"Wallace vector=%0d got=%h expected=%h",i,sum+(carry << 1),expected);
+            if(i > 0 && (sum+(carry << 1)) !== previous_expected) $fatal(1,"Wallace vector=%0d got=%h expected=%h",i-1,sum+(carry << 1),previous_expected);
+            previous_expected = expected;
         end
         measured_end = $realtime - 1ps;
         measured_cycles = $rtoi((measured_end-measured_start)/CLOCK_PERIOD + 0.5);

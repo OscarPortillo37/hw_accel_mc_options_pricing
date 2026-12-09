@@ -28,6 +28,7 @@ initialization edge and ends at the last checked vector. The RNG window covers
 its 1,024 updates, excluding later reset checks. The multiplier and logic demo
 measure from the first input capture to the last checked result, including pipeline
 drain. These streaming test windows are not individual-operation latencies.
+The Wallace test includes its new second stage and a final drain cycle.
 The divider sums acceptance-to-result intervals for completed nonzero divisions
 and reports minimum, average, and maximum latency. Zero-count and aborted requests
 are excluded from that sum and included in testbench overhead.
@@ -53,6 +54,12 @@ are excluded from that sum and included in testbench overhead.
 
 - Sum conservation across 16 inputs: sum + (carry << 1).
 - Isolated lanes, carry generation, random inputs, and clocked updates.
+- Checks consecutive inputs across the layer-3 pipeline boundary, including bypass operands.
+
+### `multiplier_tb.sv`
+
+- Checks signed 32-bit and 64-bit multiplication with consecutive inputs and pipeline drain.
+- Five registered stages: an input captured at edge n returns after edge n+4.
 
 ### `kogge_stone_tb.sv`
 
@@ -71,6 +78,7 @@ are excluded from that sum and included in testbench overhead.
 
 - Thirty batches covering partially occupied lanes, lane reuse, request bubbles, zero payoff, and discounting.
 - Independent cycle model checks every product, RNG advancement, 100 updates per path, acceptance limits, and completion pulses.
+- Uses six lanes with writeback at issue edge +5 and reissue at +6.
 - Exact integer reference checks the final discounted price.
 - Real-valued reference follows the same quantized inputs and RNG sequence without intermediate truncation.
 - Reports median, average, and maximum terminal-stock and price errors in raw units and price units.

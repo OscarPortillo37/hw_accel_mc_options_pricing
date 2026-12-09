@@ -1,4 +1,4 @@
-// Signed WIDTH x WIDTH pipeline. Inputs sampled at edge n produce a result at n+3.
+// Five-stage signed pipeline. Inputs sampled at edge n produce a result at n+4.
 module multiplier #(parameter int WIDTH = 32) (
     input  logic               i_clk,
     input  logic signed [WIDTH-1:0] i_a, i_b,

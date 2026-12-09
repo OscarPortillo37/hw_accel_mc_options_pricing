@@ -1,5 +1,6 @@
 `timescale 1ns/1ps
 module mc_options_accel_tb;
+    localparam int MULTIPLIER_LATENCY = 5, LANES = MULTIPLIER_LATENCY + 1;
     localparam longint unsigned SCALE = 1048576;
     localparam realtime CLOCK_PERIOD = 1ns;
     logic clk = 0, reset = 1, path_valid = 0;
@@ -44,11 +45,11 @@ module mc_options_accel_tb;
         input int up_raw, input int down_raw, input int discount_raw,
         input bit bubbles
     );
-        bit active[5], expected_accept, expected_issue, expected_final, expected_return;
-        int steps[5], accepted, completed, lane;
+        bit active[LANES], expected_accept, expected_issue, expected_final, expected_return;
+        int steps[LANES], accepted, completed, lane;
         int first_accept_cycle, last_stock_cycle;
-        longint unsigned stocks[5], total, expected_price, selected_factor, next_stock;
-        real ideal_stocks[5], ideal_total, ideal_price, loss;
+        longint unsigned stocks[LANES], total, expected_price, selected_factor, next_stock;
+        real ideal_stocks[LANES], ideal_total, ideal_price, loss;
         logic [31:0] random_state;
         return_t pending[$], returning, issued;
         bit saw_price;
@@ -70,7 +71,7 @@ module mc_options_accel_tb;
             // Keep requesting after the limit to test the acceptance cap.
             path_valid = !bubbles || $urandom_range(3, 0) != 0;
             #1ps;
-            lane = cycle % 5;
+            lane = cycle % LANES;
             expected_accept = !active[lane] && accepted < paths && path_valid;
             expected_issue = active[lane] || expected_accept;
             expected_return = pending.size() != 0;
@@ -79,7 +80,7 @@ module mc_options_accel_tb;
             if (expected_return) expected_final = pending[0].step == 100;
             if (accept_path !== expected_accept || dut.issue_valid !== expected_issue)
                 $fatal(1, "Issue/accept mismatch at cycle %0d", cycle);
-            if (final_valid !== expected_final || dut.product_valid[3] !== expected_return)
+            if (final_valid !== expected_final || dut.product_valid[MULTIPLIER_LATENCY-1] !== expected_return)
                 $fatal(1, "Writeback valid mismatch at cycle %0d", cycle);
             if (dut.random_bits !== random_state) $fatal(1, "RNG advancement mismatch");
 
@@ -96,7 +97,7 @@ module mc_options_accel_tb;
                 if (next_stock > 64'h7fffffff) $fatal(1, "Test input overflow");
                 steps[lane]++;
                 ideal_stocks[lane] *= real'(selected_factor)/SCALE;
-                issued.due = cycle + 4; issued.lane = lane; issued.step = steps[lane];
+                issued.due = cycle + MULTIPLIER_LATENCY; issued.lane = lane; issued.step = steps[lane];
                 issued.stock = next_stock; issued.ideal_stock = ideal_stocks[lane];
                 pending.push_back(issued);
                 random_state = (random_state << 1) ^ (random_state[31] ? 32'h46000001 : 0);
