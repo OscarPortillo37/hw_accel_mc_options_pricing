@@ -9,6 +9,7 @@ module mc_options_accel_tb;
     logic signed [31:0] final_stock, price;
     real path_losses[$], price_losses[$], integer_errors[$];
     int seed = 73, ignored;
+    longint unsigned path_cycles = 0, pricing_cycles = 0, total_paths = 0;
     always #(CLOCK_PERIOD/2) clk = ~clk;
 
     mc_options_accel dut (
@@ -125,6 +126,9 @@ module mc_options_accel_tb;
                 ideal_price = (ideal_total / paths) * (real'(discount_raw)/SCALE);
                 loss = ideal_price - real'(price);
                 price_losses.push_back(loss < 0 ? -loss : loss);
+                path_cycles += last_stock_cycle-first_accept_cycle;
+                pricing_cycles += cycle-last_stock_cycle;
+                total_paths += paths;
                 // Edge-to-edge latency excludes reset and the 1 ps sampling delay.
                 $display("TIMING paths=%0d bubbles=%0b period=%0.3f ns", paths, bubbles, CLOCK_PERIOD/1ns);
                 $display("  First accepted path -> last stock captured: %0d cycles, %0.3f ns",
@@ -161,6 +165,17 @@ module mc_options_accel_tb;
         report("Terminal stock absolute error versus unrounded arithmetic", path_losses);
         report("Price absolute error versus unrounded arithmetic", price_losses);
         report("Price error versus integer reference", integer_errors);
+        $display("TIMING SUMMARY: %0d batches, %0d paths, period=%0.3f ns",
+                 price_losses.size(), total_paths, CLOCK_PERIOD/1ns);
+        $display("  Path generation total: %0d cycles, %0.3f ns",
+                 path_cycles, path_cycles*CLOCK_PERIOD/1ns);
+        $display("  Final pricing total: %0d cycles, %0.3f ns",
+                 pricing_cycles, pricing_cycles*CLOCK_PERIOD/1ns);
+        $display("  MEASURED EXECUTION TOTAL: %0d cycles, %0.3f ns",
+                 path_cycles+pricing_cycles, (path_cycles+pricing_cycles)*CLOCK_PERIOD/1ns);
+        $display("  Testbench overhead (outside measured batches): %0.3f ns",
+                 ($realtime-(path_cycles+pricing_cycles)*CLOCK_PERIOD)/1ns);
+        $display("  Simulation elapsed including overhead: %0.3f ns", $realtime/1ns);
         $display("PASS mc_options_accel");
         $finish;
     end

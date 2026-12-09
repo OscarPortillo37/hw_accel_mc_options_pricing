@@ -64,6 +64,8 @@ Each successful test prints `PASS`; failures call `$fatal`.
 - Uses a 1 ns clock. Each batch prints `TIMING` with elapsed cycles and ns from
   the first path acceptance edge to the last terminal-stock capture edge, from
   that edge to `price_valid`, and for the total. Reset and sampling delays are excluded.
+- The final `TIMING SUMMARY` adds these intervals across all batches and reports
+  measured execution separately from testbench overhead and total simulation time, in ns.
 - Keep inputs, seeds, and request-bubble settings identical for before/after comparisons.
   RTL simulation measures latency; STA must separately validate the clock period.
 
