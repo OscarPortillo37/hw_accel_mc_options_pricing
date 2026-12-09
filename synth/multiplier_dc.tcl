@@ -3,8 +3,9 @@
 # STA_PERIOD is in the loaded library's time units (normally ns).
 set root [file normalize [file join [file dirname [info script]] ..]]
 set top multiplier_32
-# Target approximately 1.43 GHz; post-layout timing must still be verified.
-set period 0.7
+# Characterize the unpipelined multiplier against a 2 ns (500 MHz) budget.
+# This is a trial constraint, not a validated post-layout operating period.
+set period 2.0
 if {[info exists env(STA_TOP)]} { set top $env(STA_TOP) }
 if {[info exists env(STA_PERIOD)]} { set period $env(STA_PERIOD) }
 if {$top ni {multiplier_32 multiplier_64 logic_timing_demo}} {

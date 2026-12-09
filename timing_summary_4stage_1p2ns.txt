@@ -1,7 +1,0 @@
-TIMING SUMMARY: 30 batches, 458 paths, period=1.200 ns
-  Path generation total: 53099 cycles, 63718.800 ns
-  Final pricing total: 1261 cycles, 1513.200 ns
-  MEASURED EXECUTION TOTAL: 54360 cycles, 65232.000 ns
-  Testbench overhead (outside measured batches): 475.801 ns
-  Simulation elapsed including overhead: 65707.801 ns
-PASS mc_options_accel
