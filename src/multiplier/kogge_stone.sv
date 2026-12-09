@@ -39,7 +39,8 @@ endmodule
 
 module kogge_stone #(
     parameter int WIDTH = 64,
-    parameter bit PIPELINE = 0
+    parameter bit PIPELINE = 0,
+    parameter bit REGISTER_OUTPUT = 1
 ) (
     input   logic i_clk,
     input   logic [WIDTH-1:0] i_a,
@@ -139,7 +140,9 @@ module kogge_stone #(
         end
     endgenerate
 
-    always_ff @(posedge i_clk) begin
-        o_c <= sum;
+    if (REGISTER_OUTPUT) begin
+        always_ff @(posedge i_clk) o_c <= sum;
+    end else begin
+        assign o_c = sum;
     end
 endmodule

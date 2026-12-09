@@ -21,36 +21,32 @@ module mc_options_accel #(
     output logic               o_price_valid,
     output logic signed [31:0] o_price
 );
-    localparam int MULTIPLIER_LATENCY = 6;
+    localparam int MULTIPLIER_LATENCY = 0;
     logic issue_valid;
     logic [31:0] random_bits;
     logic signed [31:0] issue_stock, factor, updated_stock;
     logic signed [63:0] product;
-    logic [MULTIPLIER_LATENCY-1:0] product_valid;
+    wire product_valid = issue_valid;
     logic [PATH_COUNT_WIDTH-1:0] accepted_paths;
     logic [SUM_WIDTH-1:0] payoff_sum, average;
     logic payoff_sum_valid, average_valid;
     logic signed [63:0] discounted_product;
-    logic [MULTIPLIER_LATENCY-1:0] discount_valid;
+
     assign factor = random_bits[0] ? i_up_factor : i_down_factor;
     // Each rescaled product is assumed to fit in 31 nonnegative bits.
     assign updated_stock = {1'b0, product[50:20]};
 
-    // Issue at n, product and valid available after n+5, writeback at n+6.
+    // Products settle combinationally and are captured at the next clock edge.
     always_ff @(posedge i_clk) begin
         if (i_reset) begin
-            product_valid <= '0;
             accepted_paths <= '0;
-            discount_valid <= '0;
             o_price_valid <= 1'b0;
             o_price <= '0;
         end else begin
-            product_valid <= {product_valid[MULTIPLIER_LATENCY-2:0], issue_valid};
             if (o_accept_path)
                 accepted_paths <= accepted_paths + 1'b1;
-            discount_valid <= {discount_valid[MULTIPLIER_LATENCY-2:0], average_valid};
-            o_price_valid <= discount_valid[MULTIPLIER_LATENCY-1];
-            if (discount_valid[MULTIPLIER_LATENCY-1])
+            o_price_valid <= average_valid;
+            if (average_valid)
                 o_price <= {1'b0, discounted_product[50:20]};
         end
     end
@@ -59,7 +55,7 @@ module mc_options_accel #(
         .i_clk(i_clk), .i_reset(i_reset),
         .i_path_valid(i_path_valid && accepted_paths < i_path_count),
         .i_start_stock(i_start_stock),
-        .i_writeback_valid(product_valid[MULTIPLIER_LATENCY-1]),
+        .i_writeback_valid(product_valid),
         .i_writeback_stock(updated_stock),
         .o_accept_path(o_accept_path), .o_issue_valid(issue_valid),
         .o_issue_stock(issue_stock),

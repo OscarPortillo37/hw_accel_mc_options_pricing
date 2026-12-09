@@ -25,18 +25,18 @@ module CSA_64 #(parameter int WIDTH = 64) (
 endmodule
 
 // Keep the original 16-input reduction tree for each group of Booth products.
-module wallace #(parameter int WIDTH = 32) (
+module wallace #(parameter int WIDTH = 32, parameter bit PIPELINE = 1) (
     input logic i_clk,
     input logic [WIDTH/2-1:0][2*WIDTH-1:0] i_pp,
     output logic [2*WIDTH-1:0] o_carry, o_sum
 );
     logic [2*WIDTH-1:0] sum, carry, low_sum, low_carry;
-    wallace_16 #(.WIDTH(2*WIDTH)) low (
+    wallace_16 #(.WIDTH(2*WIDTH), .PIPELINE(PIPELINE)) low (
         .i_clk(i_clk), .i_pp(i_pp[15:0]), .o_sum(low_sum), .o_carry(low_carry)
     );
     if (WIDTH == 64) begin : wide
         logic [127:0] high_sum, high_carry, merge_sum, merge_carry;
-        wallace_16 #(.WIDTH(128)) high (
+        wallace_16 #(.WIDTH(128), .PIPELINE(PIPELINE)) high (
             .i_clk(i_clk), .i_pp(i_pp[31:16]), .o_sum(high_sum), .o_carry(high_carry)
         );
         CSA_64 #(.WIDTH(128)) merge_first (
@@ -51,9 +51,14 @@ module wallace #(parameter int WIDTH = 32) (
         assign sum = low_sum;
         assign carry = low_carry;
     end
-    always_ff @(posedge i_clk) begin
-        o_sum <= sum;
-        o_carry <= carry;
+    if (PIPELINE) begin
+        always_ff @(posedge i_clk) begin
+            o_sum <= sum;
+            o_carry <= carry;
+        end
+    end else begin
+        assign o_sum = sum;
+        assign o_carry = carry;
     end
     // synopsys translate_off
     initial assert (WIDTH == 32 || WIDTH == 64)
@@ -63,7 +68,7 @@ endmodule
 
 
 
-module wallace_16 #(parameter int WIDTH = 64) (
+module wallace_16 #(parameter int WIDTH = 64, parameter bit PIPELINE = 1) (
     input   logic                      i_clk,
     input   logic   [15:0][WIDTH-1:0]    i_pp,
     output  logic   [WIDTH-1:0]          o_carry,
@@ -139,15 +144,26 @@ module wallace_16 #(parameter int WIDTH = 64) (
     logic [5:0][WIDTH-1:0] l4_inputs;
     logic [1:0][WIDTH-1:0] l4_carry;
     logic [1:0][WIDTH-1:0] l4_sum;
-    // Register all six remaining operands, including the two bypass paths.
-    // Layers 1-3 and layers 4-6 now execute in separate cycles.
-    always_ff @(posedge i_clk) begin
-        l4_inputs[5] <= i_pp[15];
-        l4_inputs[4] <= l1_carry[4] << 1;
-        l4_inputs[3] <= l3_carry[1] << 1;
-        l4_inputs[2] <= l3_sum[1];
-        l4_inputs[1] <= l3_carry[0] << 1;
-        l4_inputs[0] <= l3_sum[0];
+    // Optional register boundary includes both bypass paths.
+    // PIPELINE=0 connects all six reduction layers combinationally.
+    if (PIPELINE) begin
+        always_ff @(posedge i_clk) begin
+            l4_inputs[5] <= i_pp[15];
+            l4_inputs[4] <= l1_carry[4] << 1;
+            l4_inputs[3] <= l3_carry[1] << 1;
+            l4_inputs[2] <= l3_sum[1];
+            l4_inputs[1] <= l3_carry[0] << 1;
+            l4_inputs[0] <= l3_sum[0];
+        end
+    end else begin
+        always_comb begin
+            l4_inputs[5] = i_pp[15];
+            l4_inputs[4] = l1_carry[4] << 1;
+            l4_inputs[3] = l3_carry[1] << 1;
+            l4_inputs[2] = l3_sum[1];
+            l4_inputs[1] = l3_carry[0] << 1;
+            l4_inputs[0] = l3_sum[0];
+        end
     end
 
     generate

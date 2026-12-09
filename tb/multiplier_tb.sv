@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
+// Results must settle before any rising clock edge.
 module multiplier_tb;
     localparam realtime CLOCK_PERIOD = 0.7ns;
-    localparam int LATENCY = 6;
     localparam int CASES = 1006;
     realtime measured_start, measured_end;
     longint unsigned measured_cycles;
@@ -16,7 +16,7 @@ module multiplier_tb;
     always #(CLOCK_PERIOD/2) clk = ~clk;
 
     initial begin
-        for (int i = 0; i < CASES + LATENCY - 1; i++) begin
+        for (int i = 0; i < CASES; i++) begin
             @(negedge clk);
             case (i)
                 0: begin a = 0; b = -1; end
@@ -41,14 +41,13 @@ module multiplier_tb;
                 expected[i] = a * b;
                 wide_expected[i] = wide_a * wide_b;
             end
-            @(posedge clk);
             #1ps;
             if (i == 0) measured_start = $realtime - 1ps;
-            if (i >= LATENCY-1 && product !== expected[i-(LATENCY-1)])
-                $fatal(1, "Sample %0d: expected %h, got %h", i-(LATENCY-1), expected[i-(LATENCY-1)], product);
-            if (i >= LATENCY-1 && wide_product !== wide_expected[i-(LATENCY-1)])
+            if (product !== expected[i])
+                $fatal(1, "Sample %0d: expected %h, got %h", i, expected[i], product);
+            if (wide_product !== wide_expected[i])
                 $fatal(1, "64-bit sample %0d: expected %h, got %h",
-                       i-(LATENCY-1), wide_expected[i-(LATENCY-1)], wide_product);
+                       i, wide_expected[i], wide_product);
         end
         measured_end = $realtime - 1ps;
         measured_cycles = $rtoi((measured_end-measured_start)/CLOCK_PERIOD + 0.5);

@@ -25,9 +25,9 @@ not proof that every block meets a 0.7 ns hardware timing constraint.
 
 For the single-stage arithmetic tests, the measured window starts at the
 initialization edge and ends at the last checked vector. The RNG window covers
-its 1,024 updates, excluding later reset checks. The multiplier and logic demo
-measure from the first input capture to the last checked result, including pipeline
-drain. These streaming test windows are not individual-operation latencies.
+its 1,024 updates, excluding later reset checks. The combinational multiplier test checks results 1 ps after each input change,
+before a rising edge. Its window spans the first to last stimulus. The logic demo
+includes pipeline drain. These streaming test windows are not individual-operation latencies.
 The Wallace test includes its new second stage and a final drain cycle.
 The divider sums acceptance-to-result intervals for completed nonzero divisions
 and reports minimum, average, and maximum latency. Zero-count and aborted requests
@@ -58,10 +58,11 @@ are excluded from that sum and included in testbench overhead.
 
 ### `multiplier_tb.sv`
 
-- Checks signed 32-bit and 64-bit multiplication with consecutive inputs and pipeline drain.
-- Six registered stages: an input captured at edge n returns after edge n+5.
-- The multiplier enables a midpoint register in the Kogge–Stone prefix tree.
-  The payoff accumulator retains the default one-cycle adder.
+- Checks signed 32-bit and 64-bit combinational multiplication before a rising edge.
+- Zero internal registered stages: decode, alignment, Wallace, and Kogge–Stone
+  registers are disabled by parameters in the multiplier.
+- Standalone component tests retain their registered defaults; the payoff
+  accumulator retains its one-cycle adder.
 
 ### `kogge_stone_tb.sv`
 
@@ -78,9 +79,10 @@ are excluded from that sum and included in testbench overhead.
 
 ### `mc_options_accel_tb.sv`
 
-- Thirty batches covering partially occupied lanes, lane reuse, request bubbles, zero payoff, and discounting.
+- Thirty batches covering single-lane reuse, request bubbles, zero payoff, and discounting.
 - Independent cycle model checks every product, RNG advancement, 100 updates per path, acceptance limits, and completion pulses.
-- Uses seven lanes with writeback at issue edge +6 and reissue at +7.
+- Uses one lane: each issue is captured on that same edge, with the next update
+  captured one cycle later. The first accepted edge also captures update 1.
 - Exact integer reference checks the final discounted price.
 - Real-valued reference follows the same quantized inputs and RNG sequence without intermediate truncation.
 - Reports median, average, and maximum terminal-stock and price errors in raw units and price units.
@@ -106,3 +108,12 @@ For an additional 10,000-path integration batch, run `./build/simv +LONG_RUN`
 after compiling `mc_options_accel_tb`.
 
 AI assistance: OpenAI Codex helped write the testbenches and documentation.
+
+## Unpipelined timing comparison
+
+This branch has no registers inside either multiplier width. Divider iterations
+capture combinational products once per cycle. The 0.7 ns simulation period is
+a comparison setting, not a validated hardware clock for this branch. Rerun DC
+and PrimeTime; inspect `pt_setup.rpt` for input-to-output timing. The register
+setup report intentionally reports no internal registers. Full-system timing
+must also include surrounding logic and register setup/clock-to-Q delays.

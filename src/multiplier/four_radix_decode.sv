@@ -44,7 +44,7 @@ module partial_product_gen #(parameter int WIDTH = 32) (
 endmodule
 
 // One partial product decode per overlapping 3-bit Booth window.
-module four_radix_decode #(parameter int WIDTH = 32) (
+module four_radix_decode #(parameter int WIDTH = 32, parameter bit REGISTER_OUTPUT = 1) (
     input   logic           i_clk,
     input   logic signed    [WIDTH-1:0] i_multiplier, i_multiplicand,
     output  logic signed    [WIDTH/2-1:0][WIDTH+1:0] o_pp
@@ -67,8 +67,10 @@ module four_radix_decode #(parameter int WIDTH = 32) (
         end
     endgenerate
 
-    always_ff @(posedge i_clk) begin
-        o_pp <= pp_comb;
+    if (REGISTER_OUTPUT) begin
+        always_ff @(posedge i_clk) o_pp <= pp_comb;
+    end else begin
+        assign o_pp = pp_comb;
     end
 
 endmodule

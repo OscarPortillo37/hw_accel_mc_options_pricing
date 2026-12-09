@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module mc_options_accel_tb;
-    localparam int MULTIPLIER_LATENCY = 6, LANES = MULTIPLIER_LATENCY + 1;
+    localparam int MULTIPLIER_LATENCY = 0, LANES = MULTIPLIER_LATENCY + 1;
     localparam longint unsigned SCALE = 1048576;
     localparam realtime CLOCK_PERIOD = 0.7ns;
     logic clk = 0, reset = 1, path_valid = 0;
@@ -74,14 +74,8 @@ module mc_options_accel_tb;
             lane = cycle % LANES;
             expected_accept = !active[lane] && accepted < paths && path_valid;
             expected_issue = active[lane] || expected_accept;
-            expected_return = pending.size() != 0;
-            if (expected_return) expected_return = pending[0].due == cycle;
-            expected_final = 0;
-            if (expected_return) expected_final = pending[0].step == 100;
             if (accept_path !== expected_accept || dut.issue_valid !== expected_issue)
                 $fatal(1, "Issue/accept mismatch at cycle %0d", cycle);
-            if (final_valid !== expected_final || dut.product_valid[MULTIPLIER_LATENCY-1] !== expected_return)
-                $fatal(1, "Writeback valid mismatch at cycle %0d", cycle);
             if (dut.random_bits !== random_state) $fatal(1, "RNG advancement mismatch");
 
             if (expected_accept) begin
@@ -102,6 +96,10 @@ module mc_options_accel_tb;
                 pending.push_back(issued);
                 random_state = (random_state << 1) ^ (random_state[31] ? 32'h46000001 : 0);
             end
+            expected_return = expected_issue;
+            expected_final = expected_return && steps[lane] == 100;
+            if (final_valid !== expected_final || dut.product_valid !== expected_return)
+                $fatal(1, "Writeback valid mismatch at cycle %0d", cycle);
             if (expected_return) begin
                 returning = pending.pop_front();
                 if (dut.updated_stock !== 32'(returning.stock)) $fatal(1, "Multiplier result mismatch");

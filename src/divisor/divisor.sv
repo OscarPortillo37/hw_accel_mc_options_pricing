@@ -7,7 +7,7 @@ module divisor #(
     parameter int FRACTION_BITS = 20,
     parameter int INTERNAL_FRACTION_BITS = 30,
     parameter int ITERATIONS = 6,
-    parameter int MULTIPLIER_LATENCY = 6,
+    parameter int MULTIPLIER_LATENCY = 0,
     localparam int WAIT_WIDTH = (MULTIPLIER_LATENCY < 1) ? 1 : $clog2(MULTIPLIER_LATENCY + 1),
     localparam int EXTRA_BITS = INTERNAL_FRACTION_BITS - FRACTION_BITS,
     localparam int N_WIDTH = 64,
@@ -90,7 +90,7 @@ module divisor #(
                     end
                 end
                 ITERATE: begin
-                    // Launch at zero and capture after MULTIPLIER_LATENCY edges.
+                    // With no multiplier registers, capture one iteration per edge.
                     if (wait_cycle == WAIT_WIDTH'(MULTIPLIER_LATENCY)) begin
                         wait_cycle <= 0;
                         numerator <= N_WIDTH'(n_product >> INTERNAL_FRACTION_BITS);
@@ -132,7 +132,7 @@ module divisor #(
     end
 
     initial begin
-        assert (ITERATIONS > 0 && MULTIPLIER_LATENCY > 0 && PATH_COUNT_WIDTH > 0 &&
+        assert (ITERATIONS > 0 && MULTIPLIER_LATENCY == 0 && PATH_COUNT_WIDTH > 0 &&
                 SUM_WIDTH == 31 + PATH_COUNT_WIDTH &&
                 FRACTION_BITS >= 0 && INTERNAL_FRACTION_BITS >= FRACTION_BITS &&
                 INTERNAL_FRACTION_BITS >= PATH_COUNT_WIDTH && INTERNAL_FRACTION_BITS <= 30 &&

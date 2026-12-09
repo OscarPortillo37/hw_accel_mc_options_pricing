@@ -22,9 +22,13 @@ redirect [file join $out pt_setup.rpt] {
         -nets -transition_time -capacitance
 }
 redirect [file join $out pt_register_setup.rpt] {
-    report_timing -from [all_registers -clock_pins] -to [all_registers -data_pins] \
-        -delay_type max -slack_lesser_than 1.0e9 -max_paths 20 -nworst 1 -path_type full \
-        -nets -transition_time -capacitance
+    if {[sizeof_collection [all_registers]] > 0} {
+        report_timing -from [all_registers -clock_pins] -to [all_registers -data_pins] \
+            -delay_type max -slack_lesser_than 1.0e9 -max_paths 20 -nworst 1 -path_type full \
+            -nets -transition_time -capacitance
+    } else {
+        puts "No internal registers: use the setup report for input-to-output timing."
+    }
 }
 redirect [file join $out pt_hold.rpt] {
     report_timing -delay_type min -slack_lesser_than 1.0e9 -max_paths 10 -path_type full

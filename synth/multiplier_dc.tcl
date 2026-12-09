@@ -43,7 +43,12 @@ check_design
 
 # Baseline block characterization with ideal input timing and unloaded outputs.
 # Replace these boundary assumptions when integrating with the scoreboard.
-create_clock -name clk -period $period [get_ports i_clk]
+if {$top eq "logic_timing_demo"} {
+    create_clock -name clk -period $period [get_ports i_clk]
+} else {
+    # Combinational block: virtual clock constrains input-to-output delay.
+    create_clock -name clk -period $period
+}
 set data_inputs [remove_from_collection [all_inputs] [get_ports i_clk]]
 set_input_delay 0 -clock clk $data_inputs
 set_output_delay 0 -clock clk [all_outputs]
@@ -52,7 +57,7 @@ set_load 0 [all_outputs]
 set_clock_uncertainty 0 [get_clocks clk]
 set_auto_wire_load_selection false
 
-# Preserve the explicit pipeline boundaries for this baseline.
+# Map the combinational multiplier (or the registered logic demo).
 compile -map_effort high
 change_names -rules verilog -hierarchy
 redirect [file join $out design_check.rpt] { check_design }
@@ -64,8 +69,12 @@ redirect [file join $out setup.rpt] {
     report_timing -delay_type max -slack_lesser_than 1.0e9 -max_paths 20 -nworst 1 -path_type full -nets -transition_time -capacitance
 }
 redirect [file join $out register_setup.rpt] {
-    report_timing -from [all_registers -clock_pins] -to [all_registers -data_pins] \
-        -delay_type max -slack_lesser_than 1.0e9 -max_paths 20 -nworst 1 -path_type full -nets -transition_time -capacitance
+    if {[sizeof_collection [all_registers]] > 0} {
+        report_timing -from [all_registers -clock_pins] -to [all_registers -data_pins] \
+            -delay_type max -slack_lesser_than 1.0e9 -max_paths 20 -nworst 1 -path_type full -nets -transition_time -capacitance
+    } else {
+        puts "No internal registers: use the setup report for input-to-output timing."
+    }
 }
 redirect [file join $out hold.rpt] {
     report_timing -delay_type min -slack_lesser_than 1.0e9 -max_paths 10 -path_type full
