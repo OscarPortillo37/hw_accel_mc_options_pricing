@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
 module mc_options_accel_tb;
     localparam longint unsigned SCALE = 1048576;
+    localparam realtime CLOCK_PERIOD = 1ns;
     logic clk = 0, reset = 1, path_valid = 0;
     logic signed [31:0] spot, up_factor, down_factor, strike, discount;
     logic [15:0] count;
@@ -8,7 +9,7 @@ module mc_options_accel_tb;
     logic signed [31:0] final_stock, price;
     real path_losses[$], price_losses[$], integer_errors[$];
     int seed = 73, ignored;
-    always #5 clk = ~clk;
+    always #(CLOCK_PERIOD/2) clk = ~clk;
 
     mc_options_accel dut (
         .i_clk(clk), .i_reset(reset), .i_path_valid(path_valid),
@@ -44,6 +45,7 @@ module mc_options_accel_tb;
     );
         bit active[5], expected_accept, expected_issue, expected_final, expected_return;
         int steps[5], accepted, completed, lane;
+        int first_accept_cycle, last_stock_cycle;
         longint unsigned stocks[5], total, expected_price, selected_factor, next_stock;
         real ideal_stocks[5], ideal_total, ideal_price, loss;
         logic [31:0] random_state;
@@ -57,6 +59,7 @@ module mc_options_accel_tb;
         repeat (2) @(negedge clk);
         reset = 0;
         accepted = 0; completed = 0; total = 0; ideal_total = 0; saw_price = 0;
+        first_accept_cycle = -1; last_stock_cycle = -1;
         random_state = 32'hACE1248B;
         foreach (active[i]) begin
             active[i] = 0; steps[i] = 0; stocks[i] = 0; ideal_stocks[i] = 0;
@@ -65,7 +68,7 @@ module mc_options_accel_tb;
             if (cycle != 0) @(negedge clk);
             // Keep requesting after the limit to test the acceptance cap.
             path_valid = !bubbles || $urandom_range(3, 0) != 0;
-            #1;
+            #1ps;
             lane = cycle % 5;
             expected_accept = !active[lane] && accepted < paths && path_valid;
             expected_issue = active[lane] || expected_accept;
@@ -80,6 +83,7 @@ module mc_options_accel_tb;
             if (dut.random_bits !== random_state) $fatal(1, "RNG advancement mismatch");
 
             if (expected_accept) begin
+                if (accepted == 0) first_accept_cycle = cycle;
                 active[lane] = 1; steps[lane] = 0; stocks[lane] = 64'(start_raw);
                 ideal_stocks[lane] = real'(start_raw);
                 accepted++;
@@ -103,13 +107,14 @@ module mc_options_accel_tb;
                 if (expected_final) begin
                     if (final_stock !== 32'(returning.stock)) $fatal(1, "Terminal stock mismatch");
                     active[returning.lane] = 0; completed++;
+                    if (completed == paths) last_stock_cycle = cycle;
                     if (returning.stock > 64'(strike_raw)) total += returning.stock - 64'(strike_raw);
                     if (returning.ideal_stock > strike_raw) ideal_total += returning.ideal_stock - strike_raw;
                     loss = returning.ideal_stock - real'(returning.stock);
                     path_losses.push_back(loss < 0 ? -loss : loss);
                 end
             end
-            @(posedge clk); #1;
+            @(posedge clk); #1ps;
             if (price_valid) begin
                 if (completed != paths || accepted != paths || pending.size() != 0)
                     $fatal(1, "Premature price");
@@ -120,13 +125,22 @@ module mc_options_accel_tb;
                 ideal_price = (ideal_total / paths) * (real'(discount_raw)/SCALE);
                 loss = ideal_price - real'(price);
                 price_losses.push_back(loss < 0 ? -loss : loss);
+                // Edge-to-edge latency excludes reset and the 1 ps sampling delay.
+                $display("TIMING paths=%0d bubbles=%0b period=%0.3f ns", paths, bubbles, CLOCK_PERIOD/1ns);
+                $display("  First accepted path -> last stock captured: %0d cycles, %0.3f ns",
+                         last_stock_cycle-first_accept_cycle,
+                         (last_stock_cycle-first_accept_cycle)*CLOCK_PERIOD/1ns);
+                $display("  Last stock captured -> price_valid: %0d cycles, %0.3f ns",
+                         cycle-last_stock_cycle, (cycle-last_stock_cycle)*CLOCK_PERIOD/1ns);
+                $display("  Total first accepted path -> price_valid: %0d cycles, %0.3f ns",
+                         cycle-first_accept_cycle, (cycle-first_accept_cycle)*CLOCK_PERIOD/1ns);
                 saw_price = 1;
                 break;
             end
         end
         if (!saw_price) $fatal(1, "Batch timeout");
         repeat (10) begin
-            @(posedge clk); #1;
+            @(posedge clk); #1ps;
             if (price_valid || final_valid || accept_path) $fatal(1, "Duplicate completion or extra path");
         end
     endtask

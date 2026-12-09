@@ -61,6 +61,11 @@ Each successful test prints `PASS`; failures call `$fatal`.
 - Real-valued reference follows the same quantized inputs and RNG sequence without intermediate truncation.
 - Reports median, average, and maximum terminal-stock and price errors in raw units and price units.
 - These precision reports exclude input quantization and Monte Carlo sampling error.
+- Uses a 1 ns clock. Each batch prints `TIMING` with elapsed cycles and ns from
+  the first path acceptance edge to the last terminal-stock capture edge, from
+  that edge to `price_valid`, and for the total. Reset and sampling delays are excluded.
+- Keep inputs, seeds, and request-bubble settings identical for before/after comparisons.
+  RTL simulation measures latency; STA must separately validate the clock period.
 
 Run the new tests separately with VCS.
 
